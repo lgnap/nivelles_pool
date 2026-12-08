@@ -5,7 +5,7 @@ pool (sportsnivelles.be) are entirely free, right now and at the next good slot.
 owner is a senior developer (PHP/Symfony, comfortable with Python) and runs Home
 Assistant Supervised. Code, comments, docs and commit messages in English (the code is published). Chat replies to the owner in French.
 
-## Current state (v0.2.0, config flow + coordinator)
+## Current state (v0.3.0, config flow + coordinator + source tracking)
 
 - `custom_components/nivelles_pool/schedule.py`: model + YAML parser + computation.
   **No HA dependency** (only PyYAML), tested, usable from the CLI:
@@ -32,6 +32,12 @@ Assistant Supervised. Code, comments, docs and commit messages in English (the c
   schedule). `tests/test_config_flow.py`: 4 tests (user flow, errors, multiple entries,
   options flow + reload).
   Skipped without `pytest-homeassistant-custom-component`.
+- `custom_components/nivelles_pool/source.py` (stdlib only, no HA): `find_schedule_link(html, base_url)`
+  finds the schedule PDF on the pool page; `is_outdated(source, url, etag, last_modified)`.
+  The schedule YAML has an optional `source: {url, etag, last_modified}` block
+  (`Schedule.source`, `SourceInfo`). `tools/check_source.py` (maintainer CLI) compares it with
+  the website; `tools/extract_pdf.py --url URL [--head|--etag|--last-modified]` emits the block.
+  Tests: `tests/test_source.py` (fixture `tests/fixtures/pool_page.html`, saved 2026-12-08).
 - `docs/sources/`: official PDF, photo of the poster (Wednesday), screenshot of the website hours.
 
 ## Data model (know this before touching the code)
@@ -76,11 +82,25 @@ Assistant Supervised. Code, comments, docs and commit messages in English (the c
    assets if wanted.
 6. HACS packaging: `hacs.json`, GitHub workflow `hassfest` + `HACS validation`,
    `codeowners`/`documentation` of the manifest (current GitHub URL = placeholder).
-7. Option: `nivelles_pool.reload` service and/or automatic download of the season
-   PDF + extraction (the file name changes every season, to confirm).
+7. ~~Detect a new PDF~~: done as the maintainer tool `tools/check_source.py` (no network in HA,
+   owner's decision). Remaining option: `nivelles_pool.reload` service.
 8. Tests for `tools/extract_pdf.py` on the PDF in `docs/sources/` (YAML snapshot).
 
+## Data source
+
+- Pool page: https://www.sportsnivelles.be/piscine-de-la-dodaine (Joomla HTML). It links the
+  schedule as `<a href="/images/2026/Planning_occupation_couloir_09_2026.pdf">Horaire des
+  couloirs à partir de septembre 2026</a>. The link text is the most reliable signal.
+- Other PDFs on that page must not match: `politique_confidentialite_siteInternet.pdf`,
+  `ROI-GENERAL-RCA-2019.pdf`. Past schedule file names had no convention
+  (`Planning_occupation_2024.pdf`, `Planning_Autonmne1.pdf`, `PlanningCouloirsEte2022.pdf`,
+  `planningCouloirs06032023.pdf`, ...); some say "Planning" without "couloir".
+- Current PDF (2026-12-08): ETag `"6a91314e-47474"`, Last-Modified `Fri, 28 Aug 2026 06:57:18 GMT`,
+  291956 bytes. The PDF changes 4-6 times a year.
+
 ## Conventions
+
+- The integration makes no network calls; schedule updates ship as releases (owner's decision).
 
 - Python ≥ 3.12 (current HA), type hints, no new runtime dependency without reason
   (PyYAML is already provided by HA; PyMuPDF only for `tools/`).

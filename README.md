@@ -88,3 +88,20 @@ python3 tools/extract_pdf.py Planning_occupation_couloir_09_2026.pdf > custom_co
 The script reads the coloured rectangles and the labels of the PDF (blue without text =
 schools). Anomalies are reported on stderr. Then re-run the check command above.
 The club's own labels (e.g. "Scolaires", "Aquagym") are kept as published, in French.
+
+## Updating the schedule (maintainers)
+
+The integration makes **no network calls**: it only reads the bundled (or configured)
+YAML file. Schedule updates ship as releases. The club publishes a new PDF 4-6 times a
+year, so:
+
+1. `python3 tools/check_source.py` compares the `source:` block of
+   `custom_components/nivelles_pool/schedule.yaml` with the PDF linked on the pool page
+   (exit 0 = up to date, 1 = `NEW SCHEDULE: <url> ...`, 2 = error or link not found).
+2. Download the PDF, then
+   `python3 tools/extract_pdf.py PDF --url URL --head > new.yaml`
+   (records the URL, ETag and Last-Modified in a `source:` block).
+3. Review `closures`, `member_opening` and `last_entry_minutes` (not in the PDF) and
+   run the checks described above.
+4. Replace `custom_components/nivelles_pool/schedule.yaml`, bump the version in
+   `manifest.json`, tag a release. Users update through HACS and restart Home Assistant.

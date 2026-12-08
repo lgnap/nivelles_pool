@@ -9,7 +9,7 @@ import pytest
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "custom_components" / "nivelles_pool"))
 
-from schedule import Schedule, ScheduleError  # noqa: E402
+from schedule import Schedule, ScheduleError, SourceInfo  # noqa: E402
 
 TZ = ZoneInfo("Europe/Brussels")
 WEDNESDAY = date(2026, 12, 9)
@@ -104,3 +104,26 @@ def test_next_window_same_lanes(real):
 def test_next_window_ongoing_keeps_start(real):
     c = real.next_window(dt(WEDNESDAY, 13, 50), 6, timedelta(minutes=20))
     assert c.start == dt(WEDNESDAY, 13, 30)
+
+
+def test_source_parsed():
+    s = Schedule.from_dict(
+        {
+            "lanes": ["C1"],
+            "source": {"url": "https://x/a.pdf", "etag": '"abc"', "unknown": 1},
+        }
+    )
+    assert s.source == SourceInfo("https://x/a.pdf", '"abc"', None)
+
+
+def test_source_absent_or_empty():
+    assert Schedule.from_dict({"lanes": ["C1"]}).source is None
+    assert Schedule.from_dict({"lanes": ["C1"], "source": {}}).source is None
+    with pytest.raises(ScheduleError):
+        Schedule.from_dict({"lanes": ["C1"], "source": "x"})
+
+
+def test_bundled_source(real):
+    assert real.source.url.endswith("/Planning_occupation_couloir_09_2026.pdf")
+    assert real.source.etag == '"6a91314e-47474"'
+    assert real.source.last_modified == "Fri, 28 Aug 2026 06:57:18 GMT"

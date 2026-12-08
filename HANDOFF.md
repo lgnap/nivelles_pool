@@ -36,3 +36,10 @@
 - Then priority 2 of CLAUDE.md: config flow + `DataUpdateCoordinator`.
 
 **Open questions**: see "Open points" in CLAUDE.md (45-minute rule, poster vs PDF).
+
+**Update (2026-12-08, later): new-PDF detection**
+- Owner's decision: no network calls in the integration; updates ship as HACS releases.
+- Done: `source.py` (link finder + `is_outdated`), `source:` block in the schedule YAML
+  (`Schedule.source`), `tools/check_source.py`, `tools/extract_pdf.py --url/--etag/--last-modified/--head`,
+  `tests/test_source.py` + fixture, README maintainers section, manifest 0.3.0. Not committed.
+- Next: commit, HACS packaging (CLAUDE.md to-do 6), member hot-toggle (3).

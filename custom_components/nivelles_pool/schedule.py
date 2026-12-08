@@ -106,6 +106,15 @@ class Slot:
         return self.end - self.start
 
 
+@dataclass(frozen=True)
+class SourceInfo:
+    """Where the schedule was generated from (all optional)."""
+
+    url: str | None = None
+    etag: str | None = None
+    last_modified: str | None = None
+
+
 @dataclass(frozen=True, eq=False)
 class Schedule:
     lanes: tuple[str, ...]
@@ -113,6 +122,7 @@ class Schedule:
     days: dict[int, Day]
     closures: frozenset[date]
     last_entry: timedelta = timedelta(0)  # no pool access X min before closing
+    source: SourceInfo | None = None  # the published PDF this file was built from
 
     # ------------------------------------------------------------------ parse
     @classmethod
@@ -146,7 +156,21 @@ class Schedule:
             if key not in DAYS:
                 raise ScheduleError(f"Unknown day: {name!r} (expected {', '.join(DAYS)})")
             days[DAYS.index(key)] = cls._day(key, content or {}, lanes, zones)
-        return cls(lanes, zones, days, closures, last_entry)
+        return cls(lanes, zones, days, closures, last_entry, cls._source(data.get("source")))
+
+    @staticmethod
+    def _source(raw: Any) -> SourceInfo | None:
+        if raw is None:
+            return None
+        if not isinstance(raw, dict):
+            raise ScheduleError("'source' must be a dictionary (url, etag, last_modified)")
+
+        def text(key: str) -> str | None:
+            value = raw.get(key)
+            return str(value).strip() or None if value is not None else None
+
+        info = SourceInfo(text("url"), text("etag"), text("last_modified"))
+        return info if (info.url or info.etag or info.last_modified) else None
 
     @staticmethod
     def _day(name: str, content: dict, lanes: tuple[str, ...], zones: tuple[str, ...]) -> Day:
