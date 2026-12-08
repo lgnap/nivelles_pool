@@ -111,6 +111,9 @@ Assistant Supervised. Code, comments, docs and commit messages in English (the c
   `ROI-GENERAL-RCA-2019.pdf`. Past schedule file names had no convention
   (`Planning_occupation_2024.pdf`, `Planning_Autonmne1.pdf`, `PlanningCouloirsEte2022.pdf`,
   `planningCouloirs06032023.pdf`, ...); some say "Planning" without "couloir".
+- Contacts: `piscine@sportsnivelles.be` (linked on the pool page) bounces (2026-12-08);
+  use `info@sportsnivelles.be` (general contact), phone 067 21 55 87. The site hides
+  most addresses with Joomla e-mail cloaking (JavaScript), so a plain grep misses them.
 - Current PDF (2026-12-08): ETag `"6a91314e-47474"`, Last-Modified `Fri, 28 Aug 2026 06:57:18 GMT`,
   291956 bytes. The PDF changes 4-6 times a year.
 
