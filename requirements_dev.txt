@@ -1,0 +1,4 @@
+pytest
+pyyaml
+pymupdf          # uniquement pour tools/extract_pdf.py
+# pytest-homeassistant-custom-component  # à ajouter pour tester sensor.py
