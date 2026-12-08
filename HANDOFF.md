@@ -28,6 +28,11 @@
 
 **Open questions**: poster vs PDF — waiting for the owner's photos of the 7 daily posters
 (see "Open points" 1 in CLAUDE.md). The 45-minute rule is settled.
+- 2026-12-08: the owner e-mailed piscine@sportsnivelles.be about the Wednesday mismatch
+  (aquagym 12:30-13:30: C4-C6 in the PDF vs C5-C6 on the poster; morning school zones
+  differ but give 0 free lanes either way) and asked which version is valid. Waiting
+  for the reply; adjust the YAML accordingly. The PDF has no visible date (created
+  2026-08-27 from `Planning_couloir2026-2027.xlsx`, uploaded 2026-08-28).
 
 ## 2026-12-08 — config flow + coordinator (v0.2.0)
 
