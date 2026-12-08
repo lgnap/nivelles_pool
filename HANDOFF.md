@@ -1,5 +1,22 @@
 # Handoff
 
+## 2026-12-08 (end of day) — HACS packaging
+
+**Done**
+- Commits on `main` (owner identity, nothing pushed): English + rename, config flow (v0.2.0,
+  installed and checked on the owner's HA), source tracking + `tools/check_source.py`
+  (v0.3.0), README HACS badge + My HA buttons.
+- `hacs.json`, `.github/workflows/validate.yml` (hassfest, HACS validation, tests).
+  hassfest passes locally (podman); HACS validation can only run on GitHub.
+
+**Next step (owner)**
+- Create the public repo `github.com/lgnap/nivelles_pool` (description + topics
+  `home-assistant`, `hacs`, `integration`), push `main`, check the Actions, publish release
+  `v0.3.0`. Claude never pushes to GitHub.
+- Then: replace the manual install on the owner's HA by the HACS install.
+
+**Open questions**: see "Open points" in CLAUDE.md (45-minute rule, poster vs PDF).
+
 ## 2026-12-08 — config flow + coordinator (v0.2.0)
 
 **Done**

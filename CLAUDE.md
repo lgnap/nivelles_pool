@@ -72,7 +72,7 @@ Assistant Supervised. Code, comments, docs and commit messages in English (the c
 
 ## To do (by priority)
 
-1. ~~Test in HA~~ (done, 2026-12-08). Remaining: install it on the real HA.
+1. ~~Test in HA, install on the owner's HA~~ (done, 2026-12-08).
 2. ~~Config flow (UI) + options flow + `DataUpdateCoordinator`~~ (done, 2026-12-08).
 3. **Hot-toggle member**: an integration `switch` or `select` entity rather than a
    frozen option (today: add the integration twice).
@@ -80,8 +80,13 @@ Assistant Supervised. Code, comments, docs and commit messages in English (the c
    (`async_track_point_in_time`) — optional.
 5. ~~translations, `strings.json`, icons, `device_info`~~ (done). Remaining: brand
    assets if wanted.
-6. HACS packaging: `hacs.json`, GitHub workflow `hassfest` + `HACS validation`,
-   `codeowners`/`documentation` of the manifest (current GitHub URL = placeholder).
+6. ~~HACS packaging~~ (done, 2026-12-08): `hacs.json`, `.github/workflows/validate.yml`
+   (hassfest, HACS validation with `ignore: brands`, tests), README badges/My HA buttons.
+   hassfest passes locally:
+   `podman run --rm -v "$PWD/custom_components/nivelles_pool:/github/workspace/custom_components/nivelles_pool:ro,Z" ghcr.io/home-assistant/hassfest`.
+   Remaining (owner): create the public GitHub repo `lgnap/nivelles_pool` (description,
+   topics), push, publish a release `v0.3.0`; optionally brand icon, then submit to
+   `hacs/default`.
 7. ~~Detect a new PDF~~: done as the maintainer tool `tools/check_source.py` (no network in HA,
    owner's decision). Remaining option: `nivelles_pool.reload` service.
 8. Tests for `tools/extract_pdf.py` on the PDF in `docs/sources/` (YAML snapshot).
