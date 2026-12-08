@@ -1,9 +1,0 @@
-{
-  "domain": "piscine_couloirs",
-  "name": "Piscine – occupation des couloirs",
-  "codeowners": ["@lgnap"],
-  "documentation": "https://github.com/lgnap/piscine_couloirs",
-  "iot_class": "calculated",
-  "requirements": [],
-  "version": "0.1.0"
-}

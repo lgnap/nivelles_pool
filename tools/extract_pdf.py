@@ -1,11 +1,15 @@
-"""Extrait le planning d'occupation des couloirs (PDF vectoriel de sportsnivelles.be)
-vers le YAML de piscine_couloirs.
+"""Extract the lane occupancy schedule (vector PDF from sportsnivelles.be)
+into the nivelles_pool YAML format.
 
-    python3 extract_pdf.py Planning_occupation_couloir_09_2026.pdf > piscine_planning.yaml
+    python3 extract_pdf.py Planning_occupation_couloir_09_2026.pdf > nivelles_pool_schedule.yaml
 
-Lit les rectangles colorés et les libellés directement dans le PDF : bleu sans texte
-= scolaires, sinon le texte dans le rectangle donne le nom. Les anomalies
-(couleur sans libellé, texte sans fond) sont signalées sur stderr.
+Reads the coloured rectangles and the labels directly from the PDF: blue without
+text = schools ("Scolaires"), otherwise the text inside the rectangle gives the
+name. Anomalies (colour without label, text without background) are reported on
+stderr.
+
+Note: the literal strings and regexes matching French text (day names, labels,
+"A partir du ...") are data found in the source PDF and are kept in French.
 """
 import re
 import sys
@@ -13,19 +17,28 @@ from collections import defaultdict
 
 import pymupdf  # pip install pymupdf
 
-JOURS = ["LUNDI", "MARDI", "MERCREDI", "JEUDI", "VENDREDI", "SAMEDI", "DIMANCHE"]
+# Day names as printed in the PDF -> YAML keys
+DAYS = {
+    "LUNDI": "monday",
+    "MARDI": "tuesday",
+    "MERCREDI": "wednesday",
+    "JEUDI": "thursday",
+    "VENDREDI": "friday",
+    "SAMEDI": "saturday",
+    "DIMANCHE": "sunday",
+}
 RE_SLOT = re.compile(r"^(\d{1,2})[hH](\d{2})\s*-\s*(\d{1,2})[hH](\d{2})$")
-RE_DEPUIS = re.compile(r"A partir du (\d{1,2}) septembre", re.I)
+RE_VALID_FROM = re.compile(r"A partir du (\d{1,2}) septembre", re.I)
 
-BLEU = (0.0, 0.44, 0.75)
-IGNORER = {(0.0, 0.0, 0.0), (0.85, 0.85, 0.85), (0.44, 0.68, 0.28), (1.0, 1.0, 1.0)}
-# Nom par défaut quand le rectangle ne contient pas de texte
-DEFAUT = {BLEU: "Scolaires"}
+BLUE = (0.0, 0.44, 0.75)
+IGNORED = {(0.0, 0.0, 0.0), (0.85, 0.85, 0.85), (0.44, 0.68, 0.28), (1.0, 1.0, 1.0)}
+# Default name when the rectangle contains no text (label as published by the club)
+DEFAULT = {BLUE: "Scolaires"}
 
 
-def norm_nom(t):
+def normalize_name(t):
     t = re.sub(r"\s+", " ", t).strip()
-    t = RE_DEPUIS.sub("", t).replace("()", "").strip(" ()")
+    t = RE_VALID_FROM.sub("", t).replace("()", "").strip(" ()")
     low = t.lower()
     if low.startswith("ecole de natation"):
         return "École de natation"
@@ -38,7 +51,7 @@ def norm_nom(t):
     return t
 
 
-def lignes(page):
+def text_lines(page):
     out = []
     for b in page.get_text("dict")["blocks"]:
         for l in b.get("lines", []):
@@ -48,14 +61,14 @@ def lignes(page):
     return out
 
 
-def remplissages(page):
+def fills(page):
     out = []
     for d in page.get_drawings():
         f = d.get("fill")
         if not f:
             continue
         c = tuple(round(v, 2) for v in f)
-        if c in IGNORER:
+        if c in IGNORED:
             continue
         for it in d["items"]:
             if it[0] == "re":
@@ -65,175 +78,175 @@ def remplissages(page):
     return out
 
 
-def extraire(chemin):
-    doc = pymupdf.open(chemin)
-    jours = defaultdict(list)  # jour -> [(debut, fin, [reservations])]
-    alertes = []
+def extract(path):
+    doc = pymupdf.open(path)
+    days = defaultdict(list)  # day -> [(start, end, [reservations])]
+    alerts = []
     for page in doc:
-        L = lignes(page)
-        F = remplissages(page)
-        entetes = [(t.split()[0], r) for t, r in L if t.split()[0] in JOURS and "Occupation" in t]
-        mots = [(t, r) for t, r in L]
-        milieu = page.rect.width / 2
+        L = text_lines(page)
+        F = fills(page)
+        headers = [(t.split()[0], r) for t, r in L if t.split()[0] in DAYS and "Occupation" in t]
+        words = [(t, r) for t, r in L]
+        middle = page.rect.width / 2
         for t, lab in L:
             m = RE_SLOT.match(t)
             if not m:
                 continue
-            debut = f"{int(m[1]):02d}:{m[2]}"
-            fin = f"{int(m[3]):02d}:{m[4]}"
-            moitie = lab.x0 < milieu
-            cands = [(n, r) for n, r in entetes if (r.x0 < milieu) == moitie and r.y1 < lab.y0]
-            jour = max(cands, key=lambda e: e[1].y0)[0]
+            start = f"{int(m[1]):02d}:{m[2]}"
+            end = f"{int(m[3]):02d}:{m[4]}"
+            half = lab.x0 < middle
+            cands = [(n, r) for n, r in headers if (r.x0 < middle) == half and r.y1 < lab.y0]
+            day = DAYS[max(cands, key=lambda e: e[1].y0)[0]]
 
-            # En-tête Z1..Z10 juste au-dessus de la grille
-            zs = [(t2, r) for t2, r in mots if re.fullmatch(r"Z\d+", t2)
+            # Z1..Z10 header just above the grid
+            zs = [(t2, r) for t2, r in words if re.fullmatch(r"Z\d+", t2)
                   and lab.x1 - 5 < r.x0 < lab.x1 + 200 and lab.y0 - 30 < r.y1 < lab.y0]
             ymax = max(r.y1 for _, r in zs)
             zs = sorted([(t2, r) for t2, r in zs if abs(r.y1 - ymax) < 2], key=lambda e: e[1].x0)
-            assert [z for z, _ in zs] == [f"Z{i}" for i in range(1, 11)], (jour, t, [z for z, _ in zs])
+            assert [z for z, _ in zs] == [f"Z{i}" for i in range(1, 11)], (day, t, [z for z, _ in zs])
             zx = [(r.x0 + r.x1) / 2 for _, r in zs]
-            pas = zx[1] - zx[0]
-            x0, x1 = zx[0] - pas / 2, zx[-1] + pas / 2
+            step = zx[1] - zx[0]
+            x0, x1 = zx[0] - step / 2, zx[-1] + step / 2
 
-            # Libellés C1..C6 à droite, sous l'en-tête
-            cs = [(t2, r) for t2, r in mots if re.fullmatch(r"C\d", t2)
+            # C1..C6 labels on the right, below the header
+            cs = [(t2, r) for t2, r in words if re.fullmatch(r"C\d", t2)
                   and x1 < r.x0 < x1 + 25 and ymax - 4 < r.y0 < ymax + 45]
             cs = sorted(cs, key=lambda e: e[1].y0)[:6]
-            assert [c for c, _ in cs] == [f"C{i}" for i in range(1, 7)], (jour, t, [c for c, _ in cs])
+            assert [c for c, _ in cs] == [f"C{i}" for i in range(1, 7)], (day, t, [c for c, _ in cs])
             cy = [(r.y0 + r.y1) / 2 for _, r in cs]
             h = cy[1] - cy[0]
             y0, y1 = cy[0] - h / 2, cy[-1] + h / 2
-            grille = pymupdf.Rect(x0, y0, x1, y1)
+            grid = pymupdf.Rect(x0, y0, x1, y1)
 
-            cellules = defaultdict(set)  # nom -> {(couloir, zone)}
-            depuis = {}
-            for coul, r in F:
-                centre = pymupdf.Point((r.x0 + r.x1) / 2, (r.y0 + r.y1) / 2)
-                if not grille.contains(centre):
+            cells_by_name = defaultdict(set)  # (colour, name) -> {(lane, zone)}
+            valid_from = {}
+            for color, r in F:
+                center = pymupdf.Point((r.x0 + r.x1) / 2, (r.y0 + r.y1) / 2)
+                if not grid.contains(center):
                     continue
-                zones = [i for i, x in enumerate(zx, 1) if r.x0 - 0.5 < x < r.x1 + 0.5]
-                rangs = [i for i, y in enumerate(cy, 1) if r.y0 - 0.5 < y < r.y1 + 0.5]
-                if not zones or not rangs:
+                zone_idx = [i for i, x in enumerate(zx, 1) if r.x0 - 0.5 < x < r.x1 + 0.5]
+                lane_idx = [i for i, y in enumerate(cy, 1) if r.y0 - 0.5 < y < r.y1 + 0.5]
+                if not zone_idx or not lane_idx:
                     continue
-                textes = [t2 for t2, rt in mots if r.contains(pymupdf.Point((rt.x0 + rt.x1) / 2, (rt.y0 + rt.y1) / 2))
-                          and not re.fullmatch(r"(Z\d+|C\d|Public)", t2)]
-                nom = None
-                if textes:
-                    nom = norm_nom(textes[0])
-                    md = RE_DEPUIS.search(textes[0])
+                texts = [t2 for t2, rt in words if r.contains(pymupdf.Point((rt.x0 + rt.x1) / 2, (rt.y0 + rt.y1) / 2))
+                         and not re.fullmatch(r"(Z\d+|C\d|Public)", t2)]
+                name = None
+                if texts:
+                    name = normalize_name(texts[0])
+                    md = RE_VALID_FROM.search(texts[0])
                     if md:
-                        depuis[nom] = f"2026-09-{int(md[1]):02d}"
-                cellules[(coul, nom)] |= {(c, z) for c in rangs for z in zones}
+                        valid_from[name] = f"2026-09-{int(md[1]):02d}"
+                cells_by_name[(color, name)] |= {(c, z) for c in lane_idx for z in zone_idx}
 
-            # Rectangles sans texte : reprendre le nom d'un rectangle de même couleur de la grille
-            final = defaultdict(set)
-            for (coul, nom), cells in cellules.items():
-                if nom is None:
-                    noms = {n for (c2, n) in cellules if c2 == coul and n}
-                    if len(noms) == 1:
-                        nom = noms.pop()
-                    elif coul in DEFAUT:
-                        nom = DEFAUT[coul]
+            # Rectangles without text: reuse the name of a same-coloured rectangle of the grid
+            merged_cells = defaultdict(set)
+            for (color, name), cells in cells_by_name.items():
+                if name is None:
+                    names = {n for (c2, n) in cells_by_name if c2 == color and n}
+                    if len(names) == 1:
+                        name = names.pop()
+                    elif color in DEFAULT:
+                        name = DEFAULT[color]
                     else:
-                        # même couleur sans texte : la ligne la plus proche
-                        nom = f"?{coul}"
-                        alertes.append(f"{jour} {debut}-{fin} : couleur {coul} sans libellé")
-                final[nom] |= cells
+                        # same colour without text: nothing to infer from
+                        name = f"?{color}"
+                        alerts.append(f"{day} {start}-{end}: colour {color} without label")
+                merged_cells[name] |= cells
 
-            # Texte dans la grille non couvert par un rectangle coloré
-            for t2, rt in mots:
+            # Text inside the grid not covered by a coloured rectangle
+            for t2, rt in words:
                 c = pymupdf.Point((rt.x0 + rt.x1) / 2, (rt.y0 + rt.y1) / 2)
-                if grille.contains(c) and not re.fullmatch(r"(Z\d+|C\d|Public)", t2):
+                if grid.contains(c) and not re.fullmatch(r"(Z\d+|C\d|Public)", t2):
                     if not any(r.contains(c) for _, r in F):
-                        alertes.append(f"{jour} {debut}-{fin} : texte sans fond « {t2} »")
+                        alerts.append(f"{day} {start}-{end}: text without background « {t2} »")
 
-            resas = []
-            for nom, cells in final.items():
-                par_couloir = defaultdict(set)
+            reservations = []
+            for name, cells in merged_cells.items():
+                zones_by_lane = defaultdict(set)
                 for c, z in cells:
-                    par_couloir[c].add(z)
-                # regrouper les couloirs ayant le même jeu de zones
-                groupes = defaultdict(list)
-                for c, zset in sorted(par_couloir.items()):
-                    groupes[frozenset(zset)].append(c)
-                for zset, couls in groupes.items():
-                    resas.append({
-                        "nom": nom,
-                        "couloirs": couls,
+                    zones_by_lane[c].add(z)
+                # group the lanes that share the same set of zones
+                groups = defaultdict(list)
+                for c, zset in sorted(zones_by_lane.items()):
+                    groups[frozenset(zset)].append(c)
+                for zset, lanes in groups.items():
+                    reservations.append({
+                        "name": name,
+                        "lanes": lanes,
                         "zones": sorted(zset),
-                        "depuis": depuis.get(nom),
+                        "valid_from": valid_from.get(name),
                     })
-            jours[jour].append((debut, fin, resas))
-    return jours, alertes
+            days[day].append((start, end, reservations))
+    return days, alerts
 
 
-def fusionner(slots):
-    """Fusionne les créneaux consécutifs ayant exactement la même réservation."""
+def merge(slots):
+    """Merge consecutive slots holding exactly the same reservation."""
     items = []
-    for debut, fin, resas in sorted(slots):
-        for r in resas:
-            items.append(dict(r, debut=debut, fin=fin))
-    items.sort(key=lambda r: (r["nom"], r["couloirs"], r["zones"], r["debut"]))
+    for start, end, reservations in sorted(slots):
+        for r in reservations:
+            items.append(dict(r, start=start, end=end))
+    items.sort(key=lambda r: (r["name"], r["lanes"], r["zones"], r["start"]))
     out = []
     for r in items:
         p = out[-1] if out else None
-        if p and (p["nom"], p["couloirs"], p["zones"], p["depuis"]) == (r["nom"], r["couloirs"], r["zones"], r["depuis"]) and p["fin"] == r["debut"]:
-            p["fin"] = r["fin"]
+        if p and (p["name"], p["lanes"], p["zones"], p["valid_from"]) == (r["name"], r["lanes"], r["zones"], r["valid_from"]) and p["end"] == r["start"]:
+            p["end"] = r["end"]
         else:
             out.append(dict(r))
-    out.sort(key=lambda r: (r["debut"], r["nom"], r["couloirs"]))
+    out.sort(key=lambda r: (r["start"], r["name"], r["lanes"]))
     return out
 
 
-def yaml_resa(r):
-    parts = [f"nom: {r['nom']}", f'debut: "{r["debut"]}"', f'fin: "{r["fin"]}"']
-    if r["couloirs"] != list(range(1, 7)):
-        parts.append("couloirs: [" + ", ".join(f"C{c}" for c in r["couloirs"]) + "]")
+def yaml_reservation(r):
+    parts = [f"name: {r['name']}", f'start: "{r["start"]}"', f'end: "{r["end"]}"']
+    if r["lanes"] != list(range(1, 7)):
+        parts.append("lanes: [" + ", ".join(f"C{c}" for c in r["lanes"]) + "]")
     if r["zones"] != list(range(1, 11)):
         parts.append("zones: [" + ", ".join(f"Z{z}" for z in r["zones"]) + "]")
-    if r["depuis"]:
-        parts.append(f"depuis: {r['depuis']}")
+    if r["valid_from"]:
+        parts.append(f"valid_from: {r['valid_from']}")
     return "      - {" + ", ".join(parts) + "}"
 
 
 def main():
-    jours, alertes = extraire(sys.argv[1])
+    days, alerts = extract(sys.argv[1])
     out = [
-        f"# Généré par extract_pdf.py depuis {sys.argv[1].rsplit('/', 1)[-1]}",
-        "# Les zones « Public » ne sont pas des réservations et ne sont pas listées.",
-        "couloirs: [C1, C2, C3, C4, C5, C6]",
+        f"# Generated by extract_pdf.py from {sys.argv[1].rsplit('/', 1)[-1]}",
+        '# "Public" zones are not reservations and are not listed.',
+        "lanes: [C1, C2, C3, C4, C5, C6]",
         "zones: [Z1, Z2, Z3, Z4, Z5, Z6, Z7, Z8, Z9, Z10]",
         "",
-        "fermetures: []   # jours fériés, ex. [2026-12-25, 2027-01-01]",
-        "derniere_entree_minutes: 45   # accès au bassin interdit X min avant fermeture",
+        "closures: []   # public holidays, e.g. [2026-12-25, 2027-01-01]",
+        "last_entry_minutes: 45   # no pool access X min before closing",
         "",
-        "jours:",
+        "days:",
     ]
-    for j in JOURS:
-        slots = sorted(jours.get(j, []))
+    for pdf_day, j in DAYS.items():
+        slots = sorted(days.get(j, []))
         if not slots:
             continue
-        ouv, ferm = slots[0][0], max(s[1] for s in slots)
-        trous = [(a[1], b[0]) for a, b in zip(slots, slots[1:]) if a[1] < b[0]]
-        chev = [(a[0], a[1], b[0]) for a, b in zip(slots, slots[1:]) if a[1] > b[0]]
-        out.append(f"  {j.lower()}:")
-        out.append(f'    ouverture: ["{ouv}", "{ferm}"]')
-        if j == "JEUDI":
-            out.append('    # ouverture_abonnes: "07:00"   # à vérifier sur le site (créneau abonnés)')
-        out.append("    # créneaux du PDF : " + ", ".join(f"{a}-{b}" for a, b, _ in slots))
-        if trous:
-            out.append("    # trous entre créneaux (considérés libres) : " + ", ".join(f"{a}-{b}" for a, b in trous))
-        resas = fusionner(slots)
-        if resas:
+        opening, closing = slots[0][0], max(s[1] for s in slots)
+        gaps = [(a[1], b[0]) for a, b in zip(slots, slots[1:]) if a[1] < b[0]]
+        overlaps = [(a[0], a[1], b[0]) for a, b in zip(slots, slots[1:]) if a[1] > b[0]]
+        out.append(f"  {j}:")
+        out.append(f'    opening: ["{opening}", "{closing}"]')
+        if j == "thursday":
+            out.append('    # member_opening: "07:00"   # to check on the website (members slot)')
+        out.append("    # PDF slots: " + ", ".join(f"{a}-{b}" for a, b, _ in slots))
+        if gaps:
+            out.append("    # gaps between slots (considered free): " + ", ".join(f"{a}-{b}" for a, b in gaps))
+        reservations = merge(slots)
+        if reservations:
             out.append("    reservations:")
-            out += [yaml_resa(r) for r in resas]
+            out += [yaml_reservation(r) for r in reservations]
         else:
             out.append("    reservations: []")
-        for c in chev:
-            alertes.append(f"{j} : chevauchement {c}")
+        for c in overlaps:
+            alerts.append(f"{j}: overlap {c}")
     print("\n".join(out))
-    for a in alertes:
-        print("ALERTE", a, file=sys.stderr)
+    for a in alerts:
+        print("ALERT", a, file=sys.stderr)
 
 
 if __name__ == "__main__":

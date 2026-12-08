@@ -1,0 +1,9 @@
+{
+  "domain": "nivelles_pool",
+  "name": "Nivelles pool – lane occupancy",
+  "codeowners": ["@lgnap"],
+  "documentation": "https://github.com/lgnap/nivelles_pool",
+  "iot_class": "calculated",
+  "requirements": [],
+  "version": "0.1.0"
+}

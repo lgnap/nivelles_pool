@@ -1,86 +1,87 @@
-# piscine_couloirs — couloirs libres dans Home Assistant
+# nivelles_pool — free lanes in Home Assistant
 
 ## Installation
 
-1. Copier `custom_components/piscine_couloirs/` dans `/config/custom_components/`.
-2. Copier `piscine_planning.yaml` dans `/config/` et compléter les autres jours.
-3. Dans `configuration.yaml` :
+1. Copy `custom_components/nivelles_pool/` into `/config/custom_components/`.
+2. Copy `nivelles_pool_schedule.yaml` into `/config/` and complete the other days.
+3. In `configuration.yaml`:
 
 ```yaml
 sensor:
-  - platform: piscine_couloirs
-    name: Piscine
-    planning: piscine_planning.yaml   # relatif à /config (ou chemin absolu)
-    min_couloirs: 4                   # pour le capteur "prochain créneau"
-    min_duree: "00:45:00"
-    horizon_jours: 7
-    abonne: false                     # true = créneaux réservés aux abonnés inclus
+  - platform: nivelles_pool
+    name: Pool
+    schedule: nivelles_pool_schedule.yaml   # relative to /config (or absolute path)
+    min_lanes: 4                            # for the "next slot" sensor
+    min_duration: "00:45:00"
+    horizon_days: 7
+    member: false                           # true = include member-only slots
 ```
 
-Pour suivre les deux cas, déclare la plateforme deux fois avec des noms différents
-(ex. `name: Piscine` et `name: Piscine abonné` avec `abonne: true`).
+To follow both cases, declare the platform twice with different names
+(e.g. `name: Pool` and `name: Pool member` with `member: true`).
 
-4. Redémarrer HA une fois. Ensuite, toute modification du YAML est prise en compte
-   à la minute suivante. Un YAML cassé garde la version précédente et logge l'erreur.
+4. Restart HA once. After that, any change to the YAML is picked up at the next
+   minute. A broken YAML keeps the previous version and logs the error.
 
-## Entités
+## Entities
 
-| Entité | État | Attributs utiles |
+| Entity | State | Useful attributes |
 |---|---|---|
-| `sensor.piscine_couloirs_libres` | nb de couloirs entièrement libres (0 si fermé) | `abonne`, `ouvert`, `entree_possible`, `ouverture`, `derniere_entree`, `fermeture`, `couloirs_libres`, `couloirs_partiels`, `occupations`, `fin_creneau`, `programme_du_jour` |
-| `sensor.piscine_prochain_creneau` | timestamp du début du prochain créneau ≥ `min_couloirs` pendant ≥ `min_duree` | `fin`, `duree_minutes`, `en_cours`, `couloirs_libres`, `occupations` |
+| `sensor.pool_free_lanes` | number of entirely free lanes (0 if closed) | `member`, `open`, `entry_allowed`, `opening`, `last_entry`, `closing`, `free_lanes`, `partial_lanes`, `activities`, `slot_end`, `today_schedule` |
+| `sensor.pool_next_slot` | timestamp of the start of the next slot with ≥ `min_lanes` lanes for ≥ `min_duration` | `end`, `duration_minutes`, `ongoing`, `free_lanes`, `activities` |
 
-Le prochain créneau garde les **mêmes** couloirs libres sur toute sa durée.
+The next slot keeps the **same** free lanes over its whole duration.
 
-## Vérifier une transcription
+## Checking a transcription
 
 ```bash
-python3 custom_components/piscine_couloirs/planning.py piscine_planning.yaml 2026-12-09 [--abonne]
+python3 custom_components/nivelles_pool/schedule.py nivelles_pool_schedule.yaml [YYYY-MM-DD] [--member]
 ```
 
-Dans le YAML : `fermetures` (jours fériés), `derniere_entree_minutes` (accès interdit X min
-avant la fermeture : aucun créneau proposé après) et, par jour, `ouverture_abonnes`
-(ouverture anticipée réservée aux abonnés, ex. jeudi 7h).
+In the YAML: `closures` (public holidays), `last_entry_minutes` (no access X min
+before closing: no slot is offered after that) and, per day, `member_opening`
+(early opening reserved for members, e.g. Thursday 7am).
 
-## Exemples
+## Examples
 
-Carte Markdown du programme du jour :
+Markdown card of today's schedule:
 
 ```yaml
 type: markdown
 content: >
-  {% for c in state_attr('sensor.piscine_couloirs_libres', 'programme_du_jour') or [] %}
-  **{{ c.debut }}–{{ c.fin }}** : {{ c.libres }} libre(s){% if c.occupations %} — {{ c.occupations | join(', ') }}{% endif %}
+  {% for c in state_attr('sensor.pool_free_lanes', 'today_schedule') or [] %}
+  **{{ c.start }}–{{ c.end }}**: {{ c.free }} free{% if c.activities %} — {{ c.activities | join(', ') }}{% endif %}
   {% endfor %}
 ```
 
-Notification une heure avant un bon créneau :
+Notification one hour before a good slot:
 
 ```yaml
 automation:
-  - alias: Piscine - bon créneau dans 1h
+  - alias: Pool - good slot in 1h
     triggers:
       - trigger: time
         at:
-          entity_id: sensor.piscine_prochain_creneau
+          entity_id: sensor.pool_next_slot
           offset: "-01:00:00"
     actions:
       - action: notify.notify
         data:
           message: >
-            Piscine à {{ as_timestamp(states('sensor.piscine_prochain_creneau')) | timestamp_custom('%H:%M') }} :
-            {{ state_attr('sensor.piscine_prochain_creneau', 'nb_couloirs') }} couloirs libres
-            pendant {{ state_attr('sensor.piscine_prochain_creneau', 'duree_minutes') }} min.
+            Pool at {{ as_timestamp(states('sensor.pool_next_slot')) | timestamp_custom('%H:%M') }}:
+            {{ state_attr('sensor.pool_next_slot', 'lane_count') }} free lanes
+            for {{ state_attr('sensor.pool_next_slot', 'duration_minutes') }} min.
 ```
 
-## Régénérer le planning depuis le PDF officiel
+## Regenerating the schedule from the official PDF
 
-Le planning de la saison est un PDF vectoriel sur sportsnivelles.be. Pour le convertir :
+The season schedule is a vector PDF on sportsnivelles.be. To convert it:
 
 ```bash
 pip install pymupdf
-python3 tools/extract_pdf.py Planning_occupation_couloir_09_2026.pdf > piscine_planning.yaml
+python3 tools/extract_pdf.py Planning_occupation_couloir_09_2026.pdf > nivelles_pool_schedule.yaml
 ```
 
-Le script lit les rectangles colorés et les libellés du PDF (bleu sans texte = scolaires).
-Les anomalies sont signalées sur stderr. Relancer ensuite la commande de vérification ci-dessus.
+The script reads the coloured rectangles and the labels of the PDF (blue without text =
+schools). Anomalies are reported on stderr. Then re-run the check command above.
+The club's own labels (e.g. "Scolaires", "Aquagym") are kept as published, in French.
