@@ -10,24 +10,20 @@ from homeassistant.components.sensor import (
     SensorStateClass,
 )
 from homeassistant.core import HomeAssistant, callback
-from homeassistant.helpers.device_registry import DeviceEntryType, DeviceInfo
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
-from homeassistant.helpers.update_coordinator import CoordinatorEntity
 from homeassistant.util import dt as dt_util
 
 from . import NivellesPoolConfigEntry
 from .const import (
     CONF_HORIZON,
-    CONF_MEMBER,
     CONF_MIN_DURATION,
     CONF_MIN_LANES,
     DEFAULT_HORIZON,
-    DEFAULT_MEMBER,
     DEFAULT_MIN_DURATION,
     DEFAULT_MIN_LANES,
-    DOMAIN,
 )
 from .coordinator import NivellesPoolCoordinator
+from .entity import NivellesPoolEntity
 from .schedule import Schedule, Slot
 
 
@@ -53,25 +49,14 @@ def _summary(c: Slot) -> dict[str, Any]:
     }
 
 
-class _PoolSensor(CoordinatorEntity[NivellesPoolCoordinator], SensorEntity):
-    _attr_has_entity_name = True
-
+class _PoolSensor(NivellesPoolEntity, SensorEntity):
     def __init__(
         self,
         coordinator: NivellesPoolCoordinator,
         entry: NivellesPoolConfigEntry,
         key: str,
     ) -> None:
-        super().__init__(coordinator)
-        self._member: bool = entry.options.get(CONF_MEMBER, DEFAULT_MEMBER)
-        self._attr_translation_key = key
-        self._attr_unique_id = f"{entry.entry_id}_{key}"
-        self._attr_device_info = DeviceInfo(
-            identifiers={(DOMAIN, entry.entry_id)},
-            name=entry.title,
-            manufacturer="Sports Nivelles",
-            entry_type=DeviceEntryType.SERVICE,
-        )
+        super().__init__(coordinator, entry, key)
         self._refresh()
 
     async def async_added_to_hass(self) -> None:
@@ -104,11 +89,11 @@ class FreeLanesSensor(_PoolSensor):
 
     def _compute(self, schedule: Schedule, now: datetime) -> None:
         tz = now.tzinfo
-        c = schedule.current(now, self._member)
-        hours = schedule.hours(now.date(), tz, self._member)
+        c = schedule.current(now, self.member)
+        hours = schedule.hours(now.date(), tz, self.member)
         self._attr_native_value = len(c.free) if c else 0
         self._attr_extra_state_attributes = {
-            "member": self._member,
+            "member": self.member,
             "open": c is not None,
             "entry_allowed": c is not None and hours is not None and now <= hours[1],
             "opening": hours[0].isoformat() if hours else None,
@@ -119,7 +104,7 @@ class FreeLanesSensor(_PoolSensor):
             "activities": list(c.activities) if c else [],
             "slot_end": c.end.isoformat() if c else None,
             "today_schedule": [
-                _summary(f) for f in schedule.windows(now.date(), tz, self._member)
+                _summary(f) for f in schedule.windows(now.date(), tz, self.member)
             ],
         }
 
@@ -141,10 +126,10 @@ class NextSlotSensor(_PoolSensor):
 
     def _compute(self, schedule: Schedule, now: datetime) -> None:
         c = schedule.next_window(
-            now, self._min_lanes, self._min_duration, self._horizon, self._member
+            now, self._min_lanes, self._min_duration, self._horizon, self.member
         )
         attrs: dict[str, Any] = {
-            "member": self._member,
+            "member": self.member,
             "min_lanes": self._min_lanes,
             "min_duration_minutes": int(self._min_duration.total_seconds() // 60),
         }

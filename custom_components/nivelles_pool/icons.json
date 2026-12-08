@@ -3,6 +3,12 @@
     "sensor": {
       "free_lanes": {"default": "mdi:pool"},
       "next_slot": {"default": "mdi:swim"}
+    },
+    "switch": {
+      "member": {
+        "default": "mdi:card-account-details-outline",
+        "state": {"on": "mdi:card-account-details"}
+      }
     }
   }
 }

@@ -15,7 +15,7 @@
         "data_description": {
           "name": "Nom de l'appareil ; les identifiants d'entités en dérivent (ex. sensor.pool_free_lanes).",
           "schedule": "Chemin d'un fichier YAML de planning, relatif au dossier de configuration de Home Assistant ou absolu. Laisser vide pour utiliser le planning fourni.",
-          "member": "Utiliser les horaires d'ouverture abonnés (ex. ouverture anticipée le jeudi).",
+          "member": "Utiliser les horaires d'ouverture abonnés (ex. ouverture anticipée le jeudi). Peut aussi être basculé avec l'interrupteur « Horaires abonnés ».",
           "min_lanes": "Le capteur de prochain créneau cherche au moins ce nombre de couloirs entièrement libres.",
           "min_duration_minutes": "Le prochain créneau doit durer au moins ce nombre de minutes.",
           "horizon_days": "Nombre de jours à l'avance pour chercher le prochain créneau (0 = aujourd'hui seulement)."
@@ -39,7 +39,7 @@
         },
         "data_description": {
           "schedule": "Chemin d'un fichier YAML de planning, relatif au dossier de configuration de Home Assistant ou absolu. Laisser vide pour utiliser le planning fourni.",
-          "member": "Utiliser les horaires d'ouverture abonnés (ex. ouverture anticipée le jeudi).",
+          "member": "Utiliser les horaires d'ouverture abonnés (ex. ouverture anticipée le jeudi). Peut aussi être basculé avec l'interrupteur « Horaires abonnés ».",
           "min_lanes": "Le capteur de prochain créneau cherche au moins ce nombre de couloirs entièrement libres.",
           "min_duration_minutes": "Le prochain créneau doit durer au moins ce nombre de minutes.",
           "horizon_days": "Nombre de jours à l'avance pour chercher le prochain créneau (0 = aujourd'hui seulement)."
@@ -51,6 +51,9 @@
     }
   },
   "entity": {
+    "switch": {
+      "member": {"name": "Horaires abonnés"}
+    },
     "sensor": {
       "free_lanes": {"name": "Couloirs libres"},
       "next_slot": {"name": "Prochain créneau"}

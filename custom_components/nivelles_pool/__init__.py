@@ -7,7 +7,7 @@ from homeassistant.core import HomeAssistant
 
 from .coordinator import NivellesPoolCoordinator
 
-PLATFORMS = [Platform.SENSOR]
+PLATFORMS = [Platform.SENSOR, Platform.SWITCH]
 
 type NivellesPoolConfigEntry = ConfigEntry[NivellesPoolCoordinator]
 

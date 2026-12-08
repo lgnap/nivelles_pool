@@ -15,7 +15,7 @@
         "data_description": {
           "name": "Name of the device; entity ids derive from it (e.g. sensor.pool_free_lanes).",
           "schedule": "Path of a schedule YAML file, relative to the Home Assistant config folder or absolute. Leave empty to use the bundled schedule.",
-          "member": "Use the member opening hours (e.g. early opening on Thursday).",
+          "member": "Use the member opening hours (e.g. early opening on Thursday). Can also be toggled with the Member hours switch.",
           "min_lanes": "The next slot sensor looks for at least this many entirely free lanes.",
           "min_duration_minutes": "The next slot must last at least this many minutes.",
           "horizon_days": "How many days ahead the next slot is searched (0 = today only)."
@@ -39,7 +39,7 @@
         },
         "data_description": {
           "schedule": "Path of a schedule YAML file, relative to the Home Assistant config folder or absolute. Leave empty to use the bundled schedule.",
-          "member": "Use the member opening hours (e.g. early opening on Thursday).",
+          "member": "Use the member opening hours (e.g. early opening on Thursday). Can also be toggled with the Member hours switch.",
           "min_lanes": "The next slot sensor looks for at least this many entirely free lanes.",
           "min_duration_minutes": "The next slot must last at least this many minutes.",
           "horizon_days": "How many days ahead the next slot is searched (0 = today only)."
@@ -51,6 +51,9 @@
     }
   },
   "entity": {
+    "switch": {
+      "member": {"name": "Member hours"}
+    },
     "sensor": {
       "free_lanes": {"name": "Free lanes"},
       "next_slot": {"name": "Next slot"}

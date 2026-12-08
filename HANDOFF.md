@@ -1,5 +1,15 @@
 # Handoff
 
+## 2026-12-08 (later) — member switch (v0.4.0)
+
+**Done**
+- `switch.pool_member_hours` (config entity) toggles `entry.options["member"]` without reload;
+  sensors read member live (`entity.py` base class shared with sensors). Translations, icons,
+  manifest 0.4.0, README, CLAUDE.md updated. 65 tests green (5 runs), hassfest 0 invalid.
+- Not committed.
+
+**Next step**: commit, release v0.4.0; to-do items 4, 8 of CLAUDE.md.
+
 ## 2026-12-08 (end of day) — published on GitHub, release v0.3.0
 
 **Done**

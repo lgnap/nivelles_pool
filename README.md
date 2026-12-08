@@ -35,7 +35,8 @@ Home Assistant.
    - **Minimum free lanes**, **minimum duration** (minutes) and **search horizon**
      (days) drive the "next slot" sensor.
 
-You can add the integration several times (e.g. one entry for members, one not).
+Member mode can be toggled at any time with the **Member hours** switch (no reload).
+Add the integration twice only if you want member and non-member values at the same time.
 All fields except the name can be changed later with the entry's **Configure**
 button; the entry reloads automatically.
 
@@ -50,6 +51,8 @@ integration starts, setup is retried automatically.
 |---|---|---|
 | `sensor.pool_free_lanes` | number of entirely free lanes (0 if closed) | `member`, `open`, `entry_allowed`, `opening`, `last_entry`, `closing`, `free_lanes`, `partial_lanes`, `activities`, `slot_end`, `today_schedule` |
 | `sensor.pool_next_slot` | timestamp of the start of the next slot with >= `min_lanes` lanes for >= `min_duration_minutes` | `end`, `duration_minutes`, `ongoing`, `free_lanes`, `activities` |
+| `switch.pool_member_hours` | member mode on/off (config entity); sensors recompute immediately | |
+
 
 The next slot keeps the **same** free lanes over its whole duration.
 

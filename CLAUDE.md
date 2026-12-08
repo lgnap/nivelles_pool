@@ -5,7 +5,7 @@ pool (sportsnivelles.be) are entirely free, right now and at the next good slot.
 owner is a senior developer (PHP/Symfony, comfortable with Python) and runs Home
 Assistant Supervised. Code, comments, docs and commit messages in English (the code is published). Chat replies to the owner in French.
 
-## Current state (v0.3.0, config flow + coordinator + source tracking)
+## Current state (v0.4.0, member switch)
 
 - `custom_components/nivelles_pool/schedule.py`: model + YAML parser + computation.
   **No HA dependency** (only PyYAML), tested, usable from the CLI:
@@ -17,6 +17,12 @@ Assistant Supervised. Code, comments, docs and commit messages in English (the c
   `sensor.py` (2 `CoordinatorEntity`: free lanes, next slot; `device_info`),
   `const.py`, `icons.json`, `strings.json` + `translations/{en,fr}.json`
   (`en.json` is identical to `strings.json`).
+- Member switch (`switch.py`, `entity.py`): `MemberSwitch` (config category) writes
+  `entry.options["member"]` with `async_update_entry` (no reload: only the options flow
+  triggers `async_schedule_reload`, and only when `OptionsFlowWithReload` is used) then calls
+  `coordinator.async_update_listeners()`. Entities read the member mode live through
+  `NivellesPoolEntity.member`; never cache it at construction. The switch follows the
+  coordinator availability like the sensors. Tests: `tests/test_switch.py` (4).
   Tested with pytest-homeassistant-custom-component (HA 2026.10.4) and installed on the
   owner's HA Supervised (2026.12.0, 2026-12-08): states match the CLI.
 - `custom_components/nivelles_pool/schedule.yaml`: bundled complete 2026-2027 season
@@ -74,8 +80,7 @@ Assistant Supervised. Code, comments, docs and commit messages in English (the c
 
 1. ~~Test in HA, install on the owner's HA~~ (done, 2026-12-08).
 2. ~~Config flow (UI) + options flow + `DataUpdateCoordinator`~~ (done, 2026-12-08).
-3. **Hot-toggle member**: an integration `switch` or `select` entity rather than a
-   frozen option (today: add the integration twice).
+3. ~~Hot-toggle member~~ (done, v0.4.0: `switch.py`, see "Member switch").
 4. Update at slot change time rather than 1 min polling
    (`async_track_point_in_time`) — optional.
 5. ~~translations, `strings.json`, icons, `device_info`~~ (done). Remaining: brand
@@ -123,6 +128,9 @@ Assistant Supervised. Code, comments, docs and commit messages in English (the c
   With the system `python3`, the HA tests are skipped.
 
 ## HA test pitfalls
+
+- Test modules share helpers by `from test_sensor import ...` (no `tests` package).
+- In schedule YAML, `member_opening` is a single time (opening only), not a range.
 
 - The pytest-ha plugin ships its own `custom_components` package (testing_config)
   that shadows ours: `tests/conftest.py` appends our folder to its `__path__`.
