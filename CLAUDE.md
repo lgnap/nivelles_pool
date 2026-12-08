@@ -59,6 +59,10 @@ Assistant Supervised. Code, comments, docs and commit messages in English (the c
   (intersection), with at least `min_duration` remaining, and where one can still
   enter (`closing - last_entry_minutes`). The returned start remains the real start
   of the window even if it is ongoing (avoids a state that changes every minute).
+- **45-minute rule (confirmed by the owner, 2026-12-08)**: no more entry after
+  `closing - last_entry_minutes`, but swimmers already in the water may stay until
+  closing. So windows run until closing; only entry is cut (`entry_allowed`, and
+  `next_window()` does not propose a window one can no longer enter).
 - `member: true` (entry option) uses the day's `member_opening` (Thursday 7am).
 - PyYAML reads an unquoted `14:30` as a sexagesimal integer (870): handled in `_time`.
 - YAML schema keys are English (`lanes`, `closures`, `last_entry_minutes`, `days`,
@@ -68,13 +72,11 @@ Assistant Supervised. Code, comments, docs and commit messages in English (the c
 
 ## Open points / decisions to confirm with the user
 
-1. **45-minute rule**: interpreted as "no more entry after closing − 45 min".
-   If it means "out of the water at that time", the windows must also be shortened.
-2. **The photographed poster (Wednesday) differs from the PDF**: slots and zones of
+1. **The photographed poster (Wednesday) differs from the PDF**: slots and zones of
    the morning school groups, aquagym C5-C6 on the poster vs C4-C6 in the PDF. The YAML
    follows the PDF. Which one is authoritative?
-3. Sunday has no reservation in the PDF -> 6 free lanes 8am-6pm.
-4. Public holidays taken as-is from the website (no Easter Monday listed).
+2. Sunday has no reservation in the PDF -> 6 free lanes 8am-6pm.
+3. Public holidays taken as-is from the website (no Easter Monday listed).
 
 ## To do (by priority)
 

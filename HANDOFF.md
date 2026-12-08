@@ -26,7 +26,7 @@
 - Optional: `categories` in the manifest (HACS warning), brand icon, submit to
   `hacs/default`; to-do items 3, 4, 8 of CLAUDE.md.
 
-**Open questions**: see "Open points" in CLAUDE.md (45-minute rule, poster vs PDF).
+**Open questions**: see "Open points" in CLAUDE.md (poster vs PDF; the 45-minute rule is settled).
 
 ## 2026-12-08 — config flow + coordinator (v0.2.0)
 
@@ -63,7 +63,7 @@
   `nivelles_pool_schedule.yaml` into `/config`, declare the platform in YAML).
 - Then priority 2 of CLAUDE.md: config flow + `DataUpdateCoordinator`.
 
-**Open questions**: see "Open points" in CLAUDE.md (45-minute rule, poster vs PDF).
+**Open questions**: see "Open points" in CLAUDE.md (poster vs PDF; the 45-minute rule is settled).
 
 **Update (2026-12-08, later): new-PDF detection**
 - Owner's decision: no network calls in the integration; updates ship as HACS releases.
