@@ -1,10 +1,32 @@
 # nivelles_pool — free lanes in Home Assistant
 
+[![HACS Custom](https://img.shields.io/badge/HACS-Custom-41BDF5.svg)](https://hacs.xyz/docs/faq/custom_repositories/)
+
+Home Assistant integration showing how many lanes of the Nivelles swimming pool
+(Piscine de la Dodaine, sportsnivelles.be) are entirely free, now and at the next good slot.
+
 ## Installation
 
-1. Copy `custom_components/nivelles_pool/` into `/config/custom_components/` and restart HA.
-2. Settings -> Devices & services -> Add integration -> **Nivelles pool**.
-3. Fill in the form:
+### With HACS (recommended)
+
+[![Open your Home Assistant instance and open this repository inside HACS.](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=lgnap&repository=nivelles_pool&category=integration)
+
+1. Click the button above, or in HACS add `https://github.com/lgnap/nivelles_pool`
+   as a custom repository of type **Integration**.
+2. Download **Nivelles pool** and restart Home Assistant.
+
+### Manually
+
+Copy `custom_components/nivelles_pool/` into `/config/custom_components/` and restart
+Home Assistant.
+
+### Configuration
+
+[![Open your Home Assistant instance and start setting up Nivelles pool.](https://my.home-assistant.io/badges/config_flow_start.svg)](https://my.home-assistant.io/redirect/config_flow_start/?domain=nivelles_pool)
+
+1. Click the button above, or Settings -> Devices & services -> Add integration ->
+   **Nivelles pool**.
+2. Fill in the form:
    - **Name** (default `Pool`): device name, entity ids derive from it.
    - **Schedule file**: leave empty to use the bundled 2026-2027 schedule
      (`custom_components/nivelles_pool/schedule.yaml`), or give a path relative to
