@@ -1,5 +1,23 @@
 # Handoff
 
+## 2026-12-08 — config flow + coordinator (v0.2.0)
+
+**Done**
+- UI config flow + options flow (reload), `NivellesPoolCoordinator`, `CoordinatorEntity`
+  sensors with `device_info`, `icons.json`, `strings.json` + en/fr translations.
+- YAML sensor platform removed. Schedule moved to
+  `custom_components/nivelles_pool/schedule.yaml` (bundled default, empty `schedule` option).
+- Tests: 26 green (14 schedule, 8 sensor, 4 config flow), stable over 5 runs.
+- README and CLAUDE.md updated.
+
+**Next step**
+- ~~Install on the real HA Supervised and check the UI flow~~ done: installed on HA 2026.12.0,
+  entry created through the UI, both sensors match the CLI for 2026-12-08 (member, min 3 lanes).
+- Next: commit, then PDF change detection with alert (owner's choice), then HACS level 1.
+- CLAUDE.md to-do: member hot-toggle (3), HACS packaging (6).
+
+**Open questions**: see "Open points" in CLAUDE.md.
+
 ## 2026-12-08 — HA tests of the sensor platform
 
 **Done**

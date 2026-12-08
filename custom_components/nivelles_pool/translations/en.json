@@ -1,0 +1,59 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Nivelles pool",
+        "description": "Free lanes of the Nivelles swimming pool, computed from a schedule file.",
+        "data": {
+          "name": "Name",
+          "schedule": "Schedule file",
+          "member": "Member",
+          "min_lanes": "Minimum free lanes",
+          "min_duration_minutes": "Minimum duration",
+          "horizon_days": "Search horizon"
+        },
+        "data_description": {
+          "name": "Name of the device; entity ids derive from it (e.g. sensor.pool_free_lanes).",
+          "schedule": "Path of a schedule YAML file, relative to the Home Assistant config folder or absolute. Leave empty to use the bundled schedule.",
+          "member": "Use the member opening hours (e.g. early opening on Thursday).",
+          "min_lanes": "The next slot sensor looks for at least this many entirely free lanes.",
+          "min_duration_minutes": "The next slot must last at least this many minutes.",
+          "horizon_days": "How many days ahead the next slot is searched (0 = today only)."
+        }
+      }
+    },
+    "error": {
+      "invalid_schedule": "The schedule file is missing or invalid. Check the path and the YAML content."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Nivelles pool options",
+        "data": {
+          "schedule": "Schedule file",
+          "member": "Member",
+          "min_lanes": "Minimum free lanes",
+          "min_duration_minutes": "Minimum duration",
+          "horizon_days": "Search horizon"
+        },
+        "data_description": {
+          "schedule": "Path of a schedule YAML file, relative to the Home Assistant config folder or absolute. Leave empty to use the bundled schedule.",
+          "member": "Use the member opening hours (e.g. early opening on Thursday).",
+          "min_lanes": "The next slot sensor looks for at least this many entirely free lanes.",
+          "min_duration_minutes": "The next slot must last at least this many minutes.",
+          "horizon_days": "How many days ahead the next slot is searched (0 = today only)."
+        }
+      }
+    },
+    "error": {
+      "invalid_schedule": "The schedule file is missing or invalid. Check the path and the YAML content."
+    }
+  },
+  "entity": {
+    "sensor": {
+      "free_lanes": {"name": "Free lanes"},
+      "next_slot": {"name": "Next slot"}
+    }
+  }
+}

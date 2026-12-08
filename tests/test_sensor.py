@@ -14,13 +14,16 @@ import pytest
 
 pytest.importorskip("pytest_homeassistant_custom_component")
 
+from homeassistant.config_entries import ConfigEntryState  # noqa: E402
 from homeassistant.const import STATE_UNAVAILABLE  # noqa: E402
 from homeassistant.core import HomeAssistant  # noqa: E402
-from homeassistant.setup import async_setup_component  # noqa: E402
 from homeassistant.util import dt as dt_util  # noqa: E402
 from pytest_homeassistant_custom_component.common import (  # noqa: E402
+    MockConfigEntry,
     async_fire_time_changed,
 )
+
+from custom_components.nivelles_pool.const import BUNDLED_SCHEDULE, DOMAIN  # noqa: E402
 
 TZ = ZoneInfo("Europe/Brussels")
 MONDAY_0830 = datetime(2026, 12, 7, 8, 30, tzinfo=TZ)
@@ -59,10 +62,25 @@ def write(path: Path, content: str) -> None:
     os.utime(path, (old + 10, old + 10))
 
 
-async def install(hass: HomeAssistant, path: Path, **options) -> None:
-    conf = {"platform": "nivelles_pool", "schedule": str(path), **options}
-    assert await async_setup_component(hass, "sensor", {"sensor": [conf]})
+async def install(hass: HomeAssistant, path: Path, name: str = "Pool", **options):
+    """Create and set up a config entry; return it."""
+    entry = MockConfigEntry(
+        domain=DOMAIN,
+        title=name,
+        data={"name": name},
+        options={
+            "schedule": str(path),
+            "member": False,
+            "min_lanes": 1,
+            "min_duration_minutes": 30,
+            "horizon_days": 7,
+            **options,
+        },
+    )
+    entry.add_to_hass(hass)
+    await hass.config_entries.async_setup(entry.entry_id)
     await hass.async_block_till_done()
+    return entry
 
 
 async def next_minute(hass: HomeAssistant, freezer) -> None:
@@ -102,7 +120,7 @@ async def test_states_and_attributes(hass: HomeAssistant, brussels, tmp_path: Pa
 async def test_min_lanes_and_member(hass: HomeAssistant, brussels, tmp_path: Path):
     path = tmp_path / "schedule.yaml"
     write(path, SCHEDULE_OK)
-    await install(hass, path, name="Member", min_lanes=3, min_duration="00:45", member=True)
+    await install(hass, path, name="Member", min_lanes=3, min_duration_minutes=45, member=True)
 
     # 3 lanes together: 8am-9am leaves only 30 min, hence after the club 9am-10am.
     next_ = hass.states.get("sensor.member_next_slot")
@@ -129,12 +147,14 @@ async def test_closed(hass: HomeAssistant, brussels, tmp_path: Path):
 
 async def test_missing_file_then_created(hass: HomeAssistant, brussels, tmp_path: Path):
     path = tmp_path / "schedule.yaml"
-    await install(hass, path)
-    assert hass.states.get(FREE).state == STATE_UNAVAILABLE
-    assert hass.states.get(NEXT).state == STATE_UNAVAILABLE
+    entry = await install(hass, path)
+    assert entry.state is ConfigEntryState.SETUP_RETRY
+    assert hass.states.get(FREE) is None
 
     write(path, SCHEDULE_OK)
-    await next_minute(hass, brussels)
+    await hass.config_entries.async_reload(entry.entry_id)
+    await hass.async_block_till_done()
+    assert entry.state is ConfigEntryState.LOADED
     assert hass.states.get(FREE).state == "3"
     assert hass.states.get(NEXT).state != STATE_UNAVAILABLE
 
@@ -142,11 +162,15 @@ async def test_missing_file_then_created(hass: HomeAssistant, brussels, tmp_path
 async def test_invalid_yaml_at_startup(hass: HomeAssistant, brussels, tmp_path: Path):
     path = tmp_path / "schedule.yaml"
     write(path, "lanes: [C1\n")
-    await install(hass, path)
-    assert hass.states.get(FREE).state == STATE_UNAVAILABLE
+    entry = await install(hass, path)
+    assert entry.state is ConfigEntryState.SETUP_RETRY
 
     write(path, SCHEDULE_OK)
-    await next_minute(hass, brussels)
+    # The setup retry is a timer: fire it.
+    brussels.tick(timedelta(minutes=2))
+    async_fire_time_changed(hass, dt_util.utcnow(), fire_all=True)
+    await hass.async_block_till_done(wait_background_tasks=True)
+    assert entry.state is ConfigEntryState.LOADED
     assert hass.states.get(FREE).state == "3"
 
 
@@ -176,3 +200,15 @@ async def test_file_deleted(hass: HomeAssistant, brussels, tmp_path: Path):
     path.unlink()
     await next_minute(hass, brussels)
     assert hass.states.get(FREE).state == STATE_UNAVAILABLE
+
+    write(path, SCHEDULE_OK)
+    await next_minute(hass, brussels)
+    assert hass.states.get(FREE).state == "3"
+
+
+async def test_bundled_schedule(hass: HomeAssistant, brussels):
+    assert BUNDLED_SCHEDULE.is_file()
+    entry = await install(hass, "")  # empty = bundled
+    assert entry.state is ConfigEntryState.LOADED
+    assert hass.states.get(FREE) is not None
+    assert hass.states.get(NEXT).state != STATE_UNAVAILABLE

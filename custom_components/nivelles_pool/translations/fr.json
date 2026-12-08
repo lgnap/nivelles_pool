@@ -1,0 +1,59 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Piscine de Nivelles",
+        "description": "Couloirs libres de la piscine de Nivelles, calculés à partir d'un fichier de planning.",
+        "data": {
+          "name": "Nom",
+          "schedule": "Fichier de planning",
+          "member": "Abonné",
+          "min_lanes": "Couloirs libres minimum",
+          "min_duration_minutes": "Durée minimale",
+          "horizon_days": "Horizon de recherche"
+        },
+        "data_description": {
+          "name": "Nom de l'appareil ; les identifiants d'entités en dérivent (ex. sensor.pool_free_lanes).",
+          "schedule": "Chemin d'un fichier YAML de planning, relatif au dossier de configuration de Home Assistant ou absolu. Laisser vide pour utiliser le planning fourni.",
+          "member": "Utiliser les horaires d'ouverture abonnés (ex. ouverture anticipée le jeudi).",
+          "min_lanes": "Le capteur de prochain créneau cherche au moins ce nombre de couloirs entièrement libres.",
+          "min_duration_minutes": "Le prochain créneau doit durer au moins ce nombre de minutes.",
+          "horizon_days": "Nombre de jours à l'avance pour chercher le prochain créneau (0 = aujourd'hui seulement)."
+        }
+      }
+    },
+    "error": {
+      "invalid_schedule": "Le fichier de planning est introuvable ou invalide. Vérifiez le chemin et le contenu YAML."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Options de la piscine de Nivelles",
+        "data": {
+          "schedule": "Fichier de planning",
+          "member": "Abonné",
+          "min_lanes": "Couloirs libres minimum",
+          "min_duration_minutes": "Durée minimale",
+          "horizon_days": "Horizon de recherche"
+        },
+        "data_description": {
+          "schedule": "Chemin d'un fichier YAML de planning, relatif au dossier de configuration de Home Assistant ou absolu. Laisser vide pour utiliser le planning fourni.",
+          "member": "Utiliser les horaires d'ouverture abonnés (ex. ouverture anticipée le jeudi).",
+          "min_lanes": "Le capteur de prochain créneau cherche au moins ce nombre de couloirs entièrement libres.",
+          "min_duration_minutes": "Le prochain créneau doit durer au moins ce nombre de minutes.",
+          "horizon_days": "Nombre de jours à l'avance pour chercher le prochain créneau (0 = aujourd'hui seulement)."
+        }
+      }
+    },
+    "error": {
+      "invalid_schedule": "Le fichier de planning est introuvable ou invalide. Vérifiez le chemin et le contenu YAML."
+    }
+  },
+  "entity": {
+    "sensor": {
+      "free_lanes": {"name": "Couloirs libres"},
+      "next_slot": {"name": "Prochain créneau"}
+    }
+  }
+}

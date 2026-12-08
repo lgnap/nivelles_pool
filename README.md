@@ -2,40 +2,43 @@
 
 ## Installation
 
-1. Copy `custom_components/nivelles_pool/` into `/config/custom_components/`.
-2. Copy `nivelles_pool_schedule.yaml` into `/config/` and complete the other days.
-3. In `configuration.yaml`:
+1. Copy `custom_components/nivelles_pool/` into `/config/custom_components/` and restart HA.
+2. Settings -> Devices & services -> Add integration -> **Nivelles pool**.
+3. Fill in the form:
+   - **Name** (default `Pool`): device name, entity ids derive from it.
+   - **Schedule file**: leave empty to use the bundled 2026-2027 schedule
+     (`custom_components/nivelles_pool/schedule.yaml`), or give a path relative to
+     `/config` or absolute.
+   - **Member**: use the member opening hours (e.g. Thursday 7am).
+   - **Minimum free lanes**, **minimum duration** (minutes) and **search horizon**
+     (days) drive the "next slot" sensor.
 
-```yaml
-sensor:
-  - platform: nivelles_pool
-    name: Pool
-    schedule: nivelles_pool_schedule.yaml   # relative to /config (or absolute path)
-    min_lanes: 4                            # for the "next slot" sensor
-    min_duration: "00:45:00"
-    horizon_days: 7
-    member: false                           # true = include member-only slots
-```
+You can add the integration several times (e.g. one entry for members, one not).
+All fields except the name can be changed later with the entry's **Configure**
+button; the entry reloads automatically.
 
-To follow both cases, declare the platform twice with different names
-(e.g. `name: Pool` and `name: Pool member` with `member: true`).
-
-4. Restart HA once. After that, any change to the YAML is picked up at the next
-   minute. A broken YAML keeps the previous version and logs the error.
+A change to the schedule file is picked up at the next minute, without restart.
+A broken YAML keeps the previous version and logs the error; a missing file makes
+the entities unavailable until it comes back. If the file is invalid when the
+integration starts, setup is retried automatically.
 
 ## Entities
 
 | Entity | State | Useful attributes |
 |---|---|---|
 | `sensor.pool_free_lanes` | number of entirely free lanes (0 if closed) | `member`, `open`, `entry_allowed`, `opening`, `last_entry`, `closing`, `free_lanes`, `partial_lanes`, `activities`, `slot_end`, `today_schedule` |
-| `sensor.pool_next_slot` | timestamp of the start of the next slot with ≥ `min_lanes` lanes for ≥ `min_duration` | `end`, `duration_minutes`, `ongoing`, `free_lanes`, `activities` |
+| `sensor.pool_next_slot` | timestamp of the start of the next slot with >= `min_lanes` lanes for >= `min_duration_minutes` | `end`, `duration_minutes`, `ongoing`, `free_lanes`, `activities` |
 
 The next slot keeps the **same** free lanes over its whole duration.
+
+Entity ids above assume a device named "Pool" with no area. Recent Home Assistant
+versions prefix the entity id with the area chosen when adding the integration
+(e.g. `sensor.outside_pool_free_lanes`); rename the entities or adapt the examples.
 
 ## Checking a transcription
 
 ```bash
-python3 custom_components/nivelles_pool/schedule.py nivelles_pool_schedule.yaml [YYYY-MM-DD] [--member]
+python3 custom_components/nivelles_pool/schedule.py custom_components/nivelles_pool/schedule.yaml [YYYY-MM-DD] [--member]
 ```
 
 In the YAML: `closures` (public holidays), `last_entry_minutes` (no access X min
@@ -79,7 +82,7 @@ The season schedule is a vector PDF on sportsnivelles.be. To convert it:
 
 ```bash
 pip install pymupdf
-python3 tools/extract_pdf.py Planning_occupation_couloir_09_2026.pdf > nivelles_pool_schedule.yaml
+python3 tools/extract_pdf.py Planning_occupation_couloir_09_2026.pdf > custom_components/nivelles_pool/schedule.yaml
 ```
 
 The script reads the coloured rectangles and the labels of the PDF (blue without text =

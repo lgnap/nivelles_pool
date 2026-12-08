@@ -5,7 +5,7 @@ file describing the reservations and computes, for any instant, the lanes that
 are entirely free.
 
 Check a transcription from the command line:
-    python3 schedule.py nivelles_pool_schedule.yaml [YYYY-MM-DD] [--member]
+    python3 schedule.py schedule.yaml [YYYY-MM-DD] [--member]
 """
 from __future__ import annotations
 

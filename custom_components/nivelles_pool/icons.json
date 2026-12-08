@@ -1,0 +1,8 @@
+{
+  "entity": {
+    "sensor": {
+      "free_lanes": {"default": "mdi:pool"},
+      "next_slot": {"default": "mdi:swim"}
+    }
+  }
+}

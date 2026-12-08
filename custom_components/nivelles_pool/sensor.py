@@ -1,112 +1,44 @@
 """Sensors: free lanes right now + next worthwhile slot."""
 from __future__ import annotations
 
-import logging
-import os
-import threading
 from datetime import datetime, timedelta
 from typing import Any
 
-import voluptuous as vol
-
 from homeassistant.components.sensor import (
-    PLATFORM_SCHEMA as SENSOR_PLATFORM_SCHEMA,
     SensorDeviceClass,
     SensorEntity,
     SensorStateClass,
 )
-from homeassistant.const import CONF_NAME
-from homeassistant.core import HomeAssistant
-import homeassistant.helpers.config_validation as cv
-from homeassistant.helpers.entity_platform import AddEntitiesCallback
-from homeassistant.helpers.typing import ConfigType, DiscoveryInfoType
-from homeassistant.util import dt as dt_util, slugify
+from homeassistant.core import HomeAssistant, callback
+from homeassistant.helpers.device_registry import DeviceEntryType, DeviceInfo
+from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
+from homeassistant.helpers.update_coordinator import CoordinatorEntity
+from homeassistant.util import dt as dt_util
 
-from .schedule import Schedule, ScheduleError, Slot
-
-_LOGGER = logging.getLogger(__name__)
-
-SCAN_INTERVAL = timedelta(minutes=1)
-
-CONF_SCHEDULE = "schedule"
-CONF_MIN_LANES = "min_lanes"
-CONF_MIN_DURATION = "min_duration"
-CONF_HORIZON = "horizon_days"
-CONF_MEMBER = "member"
-
-PLATFORM_SCHEMA = SENSOR_PLATFORM_SCHEMA.extend(
-    {
-        vol.Optional(CONF_NAME, default="Pool"): cv.string,
-        vol.Optional(CONF_SCHEDULE, default="nivelles_pool_schedule.yaml"): cv.string,
-        vol.Optional(CONF_MIN_LANES, default=1): vol.All(vol.Coerce(int), vol.Range(min=1)),
-        vol.Optional(CONF_MIN_DURATION, default=timedelta(minutes=30)): cv.time_period,
-        vol.Optional(CONF_HORIZON, default=7): vol.All(vol.Coerce(int), vol.Range(min=0, max=31)),
-        vol.Optional(CONF_MEMBER, default=False): cv.boolean,
-    }
+from . import NivellesPoolConfigEntry
+from .const import (
+    CONF_HORIZON,
+    CONF_MEMBER,
+    CONF_MIN_DURATION,
+    CONF_MIN_LANES,
+    DEFAULT_HORIZON,
+    DEFAULT_MEMBER,
+    DEFAULT_MIN_DURATION,
+    DEFAULT_MIN_LANES,
+    DOMAIN,
 )
+from .coordinator import NivellesPoolCoordinator
+from .schedule import Schedule, Slot
 
 
-class ScheduleSource:
-    """Reloads the YAML as soon as it changes: no need to restart HA.
-
-    Called from the executor (blocking I/O), shared between the sensors.
-    """
-
-    def __init__(self, path: str) -> None:
-        self.path = path
-        self._mtime: float | None = None
-        self._schedule: Schedule | None = None
-        self._lock = threading.Lock()
-
-    def get(self) -> Schedule:
-        with self._lock:
-            try:
-                mtime = os.stat(self.path).st_mtime
-            except OSError as err:
-                raise ScheduleError(f"Schedule not found: {self.path} ({err})") from err
-            if mtime != self._mtime:
-                self._mtime = mtime  # a single attempt per version of the file
-                try:
-                    self._schedule = Schedule.load(self.path)
-                    _LOGGER.info("Schedule loaded from %s", self.path)
-                except ScheduleError as err:
-                    if self._schedule is None:
-                        raise
-                    _LOGGER.error("%s — the previous version stays in use", err)
-            if self._schedule is None:
-                raise ScheduleError(f"Invalid schedule: {self.path} (see the logs)")
-            return self._schedule
-
-
-async def async_setup_platform(
+async def async_setup_entry(
     hass: HomeAssistant,
-    config: ConfigType,
-    async_add_entities: AddEntitiesCallback,
-    discovery_info: DiscoveryInfoType | None = None,
+    entry: NivellesPoolConfigEntry,
+    async_add_entities: AddConfigEntryEntitiesCallback,
 ) -> None:
-    source = ScheduleSource(hass.config.path(config[CONF_SCHEDULE]))
-    try:
-        await hass.async_add_executor_job(source.get)
-    except ScheduleError as err:
-        # The entities are created anyway (unavailable): fixing the file is
-        # enough, they come back at the next minute.
-        _LOGGER.error("%s", err)
-
-    name = config[CONF_NAME]
-    member = config[CONF_MEMBER]
+    coordinator = entry.runtime_data
     async_add_entities(
-        [
-            FreeLanesSensor(source, name, member),
-            NextSlotSensor(
-                source,
-                name,
-                member,
-                config[CONF_MIN_LANES],
-                config[CONF_MIN_DURATION],
-                config[CONF_HORIZON],
-            ),
-        ],
-        update_before_add=True,
+        [FreeLanesSensor(coordinator, entry), NextSlotSensor(coordinator, entry)]
     )
 
 
@@ -121,27 +53,39 @@ def _summary(c: Slot) -> dict[str, Any]:
     }
 
 
-class _PoolSensor(SensorEntity):
-    _attr_icon = "mdi:pool"
+class _PoolSensor(CoordinatorEntity[NivellesPoolCoordinator], SensorEntity):
+    _attr_has_entity_name = True
 
     def __init__(
-        self, source: ScheduleSource, name: str, member: bool, suffix: str, label: str
+        self,
+        coordinator: NivellesPoolCoordinator,
+        entry: NivellesPoolConfigEntry,
+        key: str,
     ) -> None:
-        self._source = source
-        self._member = member
-        self._attr_name = f"{name} {label}"
-        self._attr_unique_id = f"nivelles_pool_{slugify(name)}_{suffix}"
+        super().__init__(coordinator)
+        self._member: bool = entry.options.get(CONF_MEMBER, DEFAULT_MEMBER)
+        self._attr_translation_key = key
+        self._attr_unique_id = f"{entry.entry_id}_{key}"
+        self._attr_device_info = DeviceInfo(
+            identifiers={(DOMAIN, entry.entry_id)},
+            name=entry.title,
+            manufacturer="Sports Nivelles",
+            entry_type=DeviceEntryType.SERVICE,
+        )
+        self._refresh()
 
-    def update(self) -> None:  # run in the executor by HA
-        try:
-            schedule = self._source.get()
-        except ScheduleError as err:
-            if self._attr_available:
-                _LOGGER.error("%s", err)
-            self._attr_available = False
-            return
-        self._attr_available = True
-        self._compute(schedule, dt_util.now())
+    async def async_added_to_hass(self) -> None:
+        await super().async_added_to_hass()
+        self._refresh()
+
+    @callback
+    def _handle_coordinator_update(self) -> None:
+        self._refresh()
+        super()._handle_coordinator_update()
+
+    def _refresh(self) -> None:
+        if self.coordinator.data is not None:
+            self._compute(self.coordinator.data, dt_util.now())
 
     def _compute(self, schedule: Schedule, now: datetime) -> None:
         raise NotImplementedError
@@ -153,8 +97,10 @@ class FreeLanesSensor(_PoolSensor):
     _attr_native_unit_of_measurement = "lanes"
     _attr_state_class = SensorStateClass.MEASUREMENT
 
-    def __init__(self, source: ScheduleSource, name: str, member: bool) -> None:
-        super().__init__(source, name, member, "free_lanes", "free lanes")
+    def __init__(
+        self, coordinator: NivellesPoolCoordinator, entry: NivellesPoolConfigEntry
+    ) -> None:
+        super().__init__(coordinator, entry, "free_lanes")
 
     def _compute(self, schedule: Schedule, now: datetime) -> None:
         tz = now.tzinfo
@@ -182,21 +128,16 @@ class NextSlotSensor(_PoolSensor):
     """Start of the next slot with at least N free lanes."""
 
     _attr_device_class = SensorDeviceClass.TIMESTAMP
-    _attr_icon = "mdi:swim"
 
     def __init__(
-        self,
-        source: ScheduleSource,
-        name: str,
-        member: bool,
-        min_lanes: int,
-        min_duration: timedelta,
-        horizon: int,
+        self, coordinator: NivellesPoolCoordinator, entry: NivellesPoolConfigEntry
     ) -> None:
-        super().__init__(source, name, member, "next_slot", "next slot")
-        self._min_lanes = min_lanes
-        self._min_duration = min_duration
-        self._horizon = horizon
+        self._min_lanes: int = entry.options.get(CONF_MIN_LANES, DEFAULT_MIN_LANES)
+        self._min_duration = timedelta(
+            minutes=entry.options.get(CONF_MIN_DURATION, DEFAULT_MIN_DURATION)
+        )
+        self._horizon: int = entry.options.get(CONF_HORIZON, DEFAULT_HORIZON)
+        super().__init__(coordinator, entry, "next_slot")
 
     def _compute(self, schedule: Schedule, now: datetime) -> None:
         c = schedule.next_window(

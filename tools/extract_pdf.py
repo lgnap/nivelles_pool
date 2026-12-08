@@ -1,7 +1,7 @@
 """Extract the lane occupancy schedule (vector PDF from sportsnivelles.be)
 into the nivelles_pool YAML format.
 
-    python3 extract_pdf.py Planning_occupation_couloir_09_2026.pdf > nivelles_pool_schedule.yaml
+    python3 extract_pdf.py Planning_occupation_couloir_09_2026.pdf > custom_components/nivelles_pool/schedule.yaml
 
 Reads the coloured rectangles and the labels directly from the PDF: blue without
 text = schools ("Scolaires"), otherwise the text inside the rectangle gives the

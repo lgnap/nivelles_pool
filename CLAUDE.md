@@ -5,24 +5,32 @@ pool (sportsnivelles.be) are entirely free, right now and at the next good slot.
 owner is a senior developer (PHP/Symfony, comfortable with Python) and runs Home
 Assistant Supervised. Code, comments, docs and commit messages in English (the code is published). Chat replies to the owner in French.
 
-## Current state (v0.1.0, working prototype)
+## Current state (v0.2.0, config flow + coordinator)
 
 - `custom_components/nivelles_pool/schedule.py`: model + YAML parser + computation.
   **No HA dependency** (only PyYAML), tested, usable from the CLI:
-  `python3 custom_components/nivelles_pool/schedule.py nivelles_pool_schedule.yaml 2026-12-09 [--member]`
-- `custom_components/nivelles_pool/sensor.py`: **legacy YAML** `sensor` platform
-  (`async_setup_platform`), 2 entities: free lanes right now, next slot
-  (timestamp). 1 min polling, reloads the YAML when its mtime changes.
-  Tested in a real HA (2026.10.4) via `tests/test_sensor.py`; never deployed on
-  the owner's HA Supervised.
-- `nivelles_pool_schedule.yaml`: complete 2026-2027 season schedule (7 days), generated
-  from the PDF then completed by hand (closures, members, last entry).
+  `python3 custom_components/nivelles_pool/schedule.py schedule.yaml 2026-12-09 [--member]`
+- `custom_components/nivelles_pool/` UI integration (config flow, no YAML support):
+  `config_flow.py` (user step + `OptionsFlowWithReload`; name in `data`, the rest in
+  `options`), `coordinator.py` (`NivellesPoolCoordinator`, `ScheduleSource`, 1 min
+  polling, reloads the YAML when its mtime changes, `ScheduleError` -> `UpdateFailed`),
+  `sensor.py` (2 `CoordinatorEntity`: free lanes, next slot; `device_info`),
+  `const.py`, `icons.json`, `strings.json` + `translations/{en,fr}.json`
+  (`en.json` is identical to `strings.json`).
+  Tested with pytest-homeassistant-custom-component (HA 2026.10.4) and installed on the
+  owner's HA Supervised (2026.12.0, 2026-12-08): states match the CLI.
+- `custom_components/nivelles_pool/schedule.yaml`: bundled complete 2026-2027 season
+  schedule (7 days), generated from the PDF then completed by hand (closures, members,
+  last entry). Config value `schedule` empty = this file; else a path relative to
+  `/config` or absolute.
 - `tools/extract_pdf.py`: converts the official PDF (vector, Excel export) to YAML
   by reading the coloured rectangles and the labels with PyMuPDF. Result checked
   visually on Wednesday morning and Thursday evening.
 - `tests/test_schedule.py`: 14 pytest tests on `schedule.py` (all green).
-- `tests/test_sensor.py`: 7 HA tests (states/attributes, member, closed, missing file,
-  invalid YAML then fixed, previous version kept, file deleted).
+- `tests/test_sensor.py`: 8 HA tests on config entries (states/attributes, member, closed,
+  missing file, invalid YAML then fixed, previous version kept, file deleted, bundled
+  schedule). `tests/test_config_flow.py`: 4 tests (user flow, errors, multiple entries,
+  options flow + reload).
   Skipped without `pytest-homeassistant-custom-component`.
 - `docs/sources/`: official PDF, photo of the poster (Wednesday), screenshot of the website hours.
 
@@ -39,7 +47,7 @@ Assistant Supervised. Code, comments, docs and commit messages in English (the c
   (intersection), with at least `min_duration` remaining, and where one can still
   enter (`closing - last_entry_minutes`). The returned start remains the real start
   of the window even if it is ongoing (avoids a state that changes every minute).
-- `member: true` (sensor config) uses the day's `member_opening` (Thursday 7am).
+- `member: true` (entry option) uses the day's `member_opening` (Thursday 7am).
 - PyYAML reads an unquoted `14:30` as a sexagesimal integer (870): handled in `_time`.
 - YAML schema keys are English (`lanes`, `closures`, `last_entry_minutes`, `days`,
   `monday`..`sunday`, `opening`, `member_opening`, `reservations`, `name`, `start`,
@@ -59,16 +67,13 @@ Assistant Supervised. Code, comments, docs and commit messages in English (the c
 ## To do (by priority)
 
 1. ~~Test in HA~~ (done, 2026-12-08). Remaining: install it on the real HA.
-2. **Config flow (UI)** instead of legacy YAML: schedule file, name,
-   min_lanes, min_duration, horizon, member; options flow to change them. Keep
-   the YAML import if simple. Move to a shared `DataUpdateCoordinator`
-   (today each entity re-reads via `ScheduleSource`).
+2. ~~Config flow (UI) + options flow + `DataUpdateCoordinator`~~ (done, 2026-12-08).
 3. **Hot-toggle member**: an integration `switch` or `select` entity rather than a
-   frozen option (today: declare the platform twice).
+   frozen option (today: add the integration twice).
 4. Update at slot change time rather than 1 min polling
    (`async_track_point_in_time`) — optional.
-5. `translations/fr.json` + `en.json`, `strings.json`, icons, `device_info` to
-   group the entities.
+5. ~~translations, `strings.json`, icons, `device_info`~~ (done). Remaining: brand
+   assets if wanted.
 6. HACS packaging: `hacs.json`, GitHub workflow `hassfest` + `HACS validation`,
    `codeowners`/`documentation` of the manifest (current GitHub URL = placeholder).
 7. Option: `nivelles_pool.reload` service and/or automatic download of the season
@@ -94,3 +99,22 @@ Assistant Supervised. Code, comments, docs and commit messages in English (the c
   otherwise the state is read before `update()` finishes (flaky tests).
 - freezegun freezes `time.time()`: `async_fire_time_changed(..., fire_all=True)` so that
   the polling timer fires.
+- With a coordinator, a missing/invalid schedule at setup puts the entry in
+  `SETUP_RETRY` (no unavailable entities): tests reload the entry or tick time past the
+  retry timer (`freezer.tick(2 min)` + `async_fire_time_changed(fire_all=True)`).
+  A file that breaks *after* setup makes the entities unavailable (`UpdateFailed`).
+- `OptionsFlowWithReload` reloads only when the options really changed and forbids
+  update listeners on the entry.
+- The `min_duration` option is stored in minutes (`min_duration_minutes`), not a timedelta.
+
+## Owner's Home Assistant (for manual testing)
+
+- SSH via the "Terminal & SSH" add-on: `ssh -i ~/.ssh/claude-bot -p 2222 root@10.0.5.55`
+  (host port 22 is closed). `/config` is HA's config dir; `ha core check`,
+  `ha core restart`, `ha core logs -n 5000`; `jq` is available, `python3` is not.
+- Deploy: `tar --exclude=__pycache__ -czf - -C custom_components nivelles_pool | ssh … 'tar -xzf - -C /config/custom_components'`,
+  then `ha core restart` (ask the owner first: it interrupts their automations).
+- No API token access (forbidden by the owner's rules): ask the owner to paste states
+  from Developer tools → States.
+- New HA versions prefix entity ids with the area: on the owner's HA they are
+  `sensor.outside_pool_free_lanes` / `sensor.outside_pool_next_slot`.

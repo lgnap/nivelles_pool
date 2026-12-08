@@ -22,7 +22,7 @@ def dt(d: date, h: int, m: int = 0) -> datetime:
 
 @pytest.fixture(scope="module")
 def real() -> Schedule:
-    return Schedule.load(str(ROOT / "nivelles_pool_schedule.yaml"))
+    return Schedule.load(str(ROOT / "custom_components" / "nivelles_pool" / "schedule.yaml"))
 
 
 def mini(**day) -> Schedule:
