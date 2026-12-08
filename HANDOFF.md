@@ -1,19 +1,20 @@
 # Handoff
 
-## 2026-12-08 (end of day) — HACS packaging
+## 2026-12-08 (end of day) — published on GitHub, release v0.3.0
 
 **Done**
-- Commits on `main` (owner identity, nothing pushed): English + rename, config flow (v0.2.0,
-  installed and checked on the owner's HA), source tracking + `tools/check_source.py`
-  (v0.3.0), README HACS badge + My HA buttons.
-- `hacs.json`, `.github/workflows/validate.yml` (hassfest, HACS validation, tests).
-  hassfest passes locally (podman); HACS validation can only run on GitHub.
+- Public repo https://github.com/lgnap/nivelles_pool (description, topics, MIT license),
+  release `v0.3.0`. CI green: hassfest, HACS validation, tests.
+- History rewritten before the first push: author/committer = GitHub noreply address
+  (the private address was rejected by GH007), Claude trailer removed from the first commit.
+- Owner's HA still runs a manual copy of v0.2.0 (same behaviour as v0.3.0).
 
-**Next step (owner)**
-- Create the public repo `github.com/lgnap/nivelles_pool` (description + topics
-  `home-assistant`, `hacs`, `integration`), push `main`, check the Actions, publish release
-  `v0.3.0`. Claude never pushes to GitHub.
-- Then: replace the manual install on the owner's HA by the HACS install.
+**Next step**
+- Owner: replace the manual install on their HA by the HACS install (remove
+  `/config/custom_components/nivelles_pool`, add the custom repository in HACS, download,
+  restart; the existing config entry is kept since the domain is the same).
+- Optional: `categories` in the manifest (HACS warning), brand icon, submit to
+  `hacs/default`; to-do items 3, 4, 8 of CLAUDE.md.
 
 **Open questions**: see "Open points" in CLAUDE.md (45-minute rule, poster vs PDF).
 

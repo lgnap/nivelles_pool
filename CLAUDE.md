@@ -105,6 +105,13 @@ Assistant Supervised. Code, comments, docs and commit messages in English (the c
 
 ## Conventions
 
+- Git: published on GitHub (`origin` = https://github.com/lgnap/nivelles_pool). Commits use the
+  owner's identity with the GitHub noreply address set in the repo's local `user.email`
+  (a private address is rejected by GH007). No Claude author, signature or trailer; Claude
+  never pushes: the owner pushes over https (an ssh push would use the claude-bot key).
+- Release: bump `version` in `manifest.json`, commit, push, `gh release create vX.Y.Z --generate-notes`
+  (owner). HACS offers the update to users.
+
 - The integration makes no network calls; schedule updates ship as releases (owner's decision).
 
 - Python ≥ 3.12 (current HA), type hints, no new runtime dependency without reason
