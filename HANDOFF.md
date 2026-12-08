@@ -26,7 +26,8 @@
 - Optional: `categories` in the manifest (HACS warning), brand icon, submit to
   `hacs/default`; to-do items 3, 4, 8 of CLAUDE.md.
 
-**Open questions**: see "Open points" in CLAUDE.md (poster vs PDF; the 45-minute rule is settled).
+**Open questions**: poster vs PDF — waiting for the owner's photos of the 7 daily posters
+(see "Open points" 1 in CLAUDE.md). The 45-minute rule is settled.
 
 ## 2026-12-08 — config flow + coordinator (v0.2.0)
 

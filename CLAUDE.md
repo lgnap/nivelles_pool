@@ -74,7 +74,11 @@ Assistant Supervised. Code, comments, docs and commit messages in English (the c
 
 1. **The photographed poster (Wednesday) differs from the PDF**: slots and zones of
    the morning school groups, aquagym C5-C6 on the poster vs C4-C6 in the PDF. The YAML
-   follows the PDF. Which one is authoritative?
+   follows the PDF. The posters are the pool's official notice boards ("valves") and may
+   be more up to date than the website. Proposed rule: when they differ, the posters win;
+   the PDF stays the default source (it can be fetched and extracted). Plan: the owner
+   photographs the posters of all 7 days (plus their date and the opening hours at the
+   entrance) into `docs/sources/`; then compare every day with the YAML and fix it.
 2. Sunday has no reservation in the PDF -> 6 free lanes 8am-6pm.
 3. Public holidays taken as-is from the website (no Easter Monday listed).
 
